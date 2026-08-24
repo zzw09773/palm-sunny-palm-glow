@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "對照台",
+      "hasCanvas": false,
+      "bodyTextLen": 925,
+      "bodyTextHash": "dd839021fbff9ff39abb7d7082a65d639a91dd01464508ece5e14682ad50763b",
+      "bodyTextPrefix": "此預覽不得上傳公務、機密或真實當事人卷宗。分析會進模型請求。正式系統須資料、服務、模型全在內網。 對照台 二審爭點工作台 知識庫",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "對照台",
+      "hasCanvas": false,
+      "bodyTextLen": 917,
+      "bodyTextHash": "62fbe6c714ec31012b7c4db83a6ca7f2b306fb3a0730e190b3f164ea0a33e285",
+      "bodyTextPrefix": "此預覽不得上傳公務、機密或真實當事人卷宗。分析會進模型請求。正式系統須資料、服務、模型全在內網。 對照台 知識庫 空白案件 開啟",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

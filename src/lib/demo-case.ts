@@ -779,7 +779,7 @@ export function createFinishedDemo(now = Date.now()): CaseRecord {
   const rows = applyDemoAdvice(confirmed);
   const alerts = mergeCoverageAlerts(base.alerts, rows).map((a) =>
     a.severity === "block" && a.type !== "coverage"
-      ? { ...a, ack: { actor: DEMO_ACTOR, at: now, note: "示範已知識阻擋項，非正式簽署。" } }
+      ? { ...a, ack: { actor: DEMO_ACTOR, at: now, note: "示範已知悉阻擋項，非正式簽署。" } }
       : a,
   );
   return {

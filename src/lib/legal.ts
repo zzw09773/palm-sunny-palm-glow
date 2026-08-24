@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { asString, extractJson, grokJson } from "./grok";
-import { assertCanRunLegal } from "./gate";
+import { assertCanRunLegal, gateMessage } from "./gate";
 import {
   assessCoverage,
   insufficientAdvice,
@@ -45,7 +45,7 @@ export const analyzeLegal = createServerFn({ method: "POST" })
       })),
       data.alerts,
     );
-    if (gateErr) return { ok: false as const, error: gateErr };
+    if (gateErr) return { ok: false as const, error: gateMessage(gateErr, "legal") };
 
     const adviceById: Record<string, RowAdvice> = {};
     const hitsById: Record<string, RetrievalHit[]> = {};

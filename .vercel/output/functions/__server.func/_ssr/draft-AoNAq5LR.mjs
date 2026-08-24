@@ -1,8 +1,8 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { t as assertCanRunDraft } from "./gate-D_cdzZ7d.mjs";
+import { o as gateMessage, t as assertCanRunDraft } from "./gate-NBgAVkoM.mjs";
 import { n as extractJson, r as grokJson, t as asString } from "./grok-BUXKJX7j.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/draft-CrL4bOvY.js
+//#region node_modules/.nitro/vite/services/ssr/assets/draft-AoNAq5LR.js
 var generateDraft_createServerFn_handler = createServerRpc({
 	id: "2c00ba9ac22270c18e18781201febbf4a0d1219a77ef6fc8bda8cdd48b26ab8b",
 	name: "generateDraft",
@@ -12,7 +12,7 @@ var generateDraft = createServerFn({ method: "POST" }).validator((input) => inpu
 	const gateErr = assertCanRunDraft(data.rows, data.alerts);
 	if (gateErr) return {
 		ok: false,
-		error: gateErr
+		error: gateMessage(gateErr, "draft")
 	};
 	const confirmed = data.rows.filter((r) => r.human.status === "confirmed");
 	if (confirmed.length === 0) return {

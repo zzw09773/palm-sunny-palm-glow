@@ -26,6 +26,7 @@ import {
   assertCanRunLegal,
   bulkConfirmable,
   formatReviewTime,
+  gateMessage,
   isActorOk,
   openCaseBlocks,
 } from "@/lib/gate";
@@ -177,9 +178,9 @@ function CaseWorkspace() {
 
   async function runLegal() {
     if (!rec) return;
-    const gateErr = assertCanRunLegal(rec.rows, rec.alerts);
-    if (gateErr) {
-      toast.error(gateErr);
+    const gateFail = assertCanRunLegal(rec.rows, rec.alerts);
+    if (gateFail) {
+      toast.error(gateMessage(gateFail, "legal"));
       setTab("gate");
       return;
     }
@@ -241,9 +242,9 @@ function CaseWorkspace() {
 
   async function runDraft() {
     if (!rec) return;
-    const gateErr = assertCanRunDraft(rec.rows, rec.alerts);
-    if (gateErr) {
-      toast.error(gateErr);
+    const gateFail = assertCanRunDraft(rec.rows, rec.alerts);
+    if (gateFail) {
+      toast.error(gateMessage(gateFail, "draft"));
       setTab("gate");
       return;
     }
@@ -319,7 +320,7 @@ function CaseWorkspace() {
       toast.error("請先填簽署人，並寫至少四字說明。");
       return;
     }
-    toast.success("阻擋項已知識，留下簽署紀錄。");
+    toast.success("阻擋項已知悉，留下簽署紀錄。");
   }
 
   function exportJson() {
@@ -539,7 +540,7 @@ function CaseWorkspace() {
                 <li>2. 所有事實、證據、法源均須可追溯來源。法源只來自知識庫。</li>
                 <li>3. 知識庫沒有的條文必須標「涵蓋不足」，不得裝成已分析。</li>
                 <li>4. 確認必須留下簽署人與時間。有阻擋提示的列不能一鍵帶過。</li>
-                <li>5. 未知識的阻擋項不能做法源分析或撰稿。涵蓋不足只擋該列。</li>
+                <li>5. 未知悉的阻擋項不能做法源分析或撰稿。涵蓋不足只擋該列。</li>
                 <li>6. 教學要旨與已停止採用之內部意見不得寫進初稿。</li>
               </ol>
             </section>
@@ -699,7 +700,7 @@ function nextAction(
     return {
       id: "wait" as const,
       label: "待知悉阻擋項",
-      hint: `有 ${blockCount} 則阻擋提示尚未知識。請到「管控」以簽署人留下說明後，才能做法源分析。`,
+      hint: `有 ${blockCount} 則阻擋提示尚未知悉。請到「管控」以簽署人留下說明後，才能做法源分析。`,
     };
   }
   if (!signerOk) {

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { asString, extractJson, grokJson } from "./grok";
-import { assertCanRunDraft } from "./gate";
+import { assertCanRunDraft, gateMessage } from "./gate";
 import type { AlertItem, CaseDraft, CaseMeta, MappingRow } from "./types";
 
 type DraftInput = {
@@ -13,7 +13,7 @@ export const generateDraft = createServerFn({ method: "POST" })
   .validator((input: DraftInput) => input)
   .handler(async ({ data }) => {
     const gateErr = assertCanRunDraft(data.rows, data.alerts);
-    if (gateErr) return { ok: false as const, error: gateErr };
+    if (gateErr) return { ok: false as const, error: gateMessage(gateErr, "draft") };
 
     const confirmed = data.rows.filter((r) => r.human.status === "confirmed");
     if (confirmed.length === 0) {

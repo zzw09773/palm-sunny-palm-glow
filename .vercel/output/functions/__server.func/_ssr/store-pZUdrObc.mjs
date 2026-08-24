@@ -1,8 +1,8 @@
-import { i as bulkConfirmable, l as stampHuman, o as isActorOk, r as blankHuman } from "./gate-D_cdzZ7d.mjs";
-import { n as missingDocAlerts } from "./verify-DMx7rUkh.mjs";
+import { i as bulkConfirmable, r as blankHuman, s as isActorOk, u as stampHuman } from "./gate-NBgAVkoM.mjs";
+import { n as missingDocAlerts } from "./verify-BSOzmg-n.mjs";
 import { a as hydrateSource, c as mergeCoverageAlerts, o as insufficientAdvice } from "./knowledge-CgCadX7m.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/store-Cr1V80dz.js
+//#region node_modules/.nitro/vite/services/ssr/assets/store-pZUdrObc.js
 var JUDGMENT = `臺灣桃園地方法院民事判決
 113年度重訴字第218號
 
@@ -709,7 +709,7 @@ function createFinishedDemo(now = Date.now()) {
 		ack: {
 			actor: DEMO_ACTOR,
 			at: now,
-			note: "示範已知識阻擋項，非正式簽署。"
+			note: "示範已知悉阻擋項，非正式簽署。"
 		}
 	} : a);
 	return {

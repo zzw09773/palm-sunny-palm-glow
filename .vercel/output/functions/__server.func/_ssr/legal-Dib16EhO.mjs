@@ -1,9 +1,9 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-import { n as assertCanRunLegal } from "./gate-D_cdzZ7d.mjs";
+import { n as assertCanRunLegal, o as gateMessage } from "./gate-NBgAVkoM.mjs";
 import { d as retrieveScored, l as refsFromIds, o as insufficientAdvice, r as assessCoverage } from "./knowledge-CgCadX7m.mjs";
 import { n as extractJson, r as grokJson, t as asString } from "./grok-BUXKJX7j.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/legal-CfrlW6Ks.js
+//#region node_modules/.nitro/vite/services/ssr/assets/legal-Dib16EhO.js
 var STRENGTHS = [
 	"strong",
 	"medium",
@@ -29,7 +29,7 @@ var analyzeLegal = createServerFn({ method: "POST" }).validator((input) => input
 	})), data.alerts);
 	if (gateErr) return {
 		ok: false,
-		error: gateErr
+		error: gateMessage(gateErr, "legal")
 	};
 	const adviceById = {};
 	const hitsById = {};

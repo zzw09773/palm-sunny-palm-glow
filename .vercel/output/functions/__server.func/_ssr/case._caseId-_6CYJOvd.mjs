@@ -4,16 +4,16 @@ import { _ as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { a as DialogOverlay, i as DialogDescription, n as DialogClose, o as DialogPortal, r as DialogContent, s as DialogTitle, t as Dialog } from "../_libs/@radix-ui/react-dialog+[...].mjs";
 import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
-import { a as formatReviewTime, c as rowHasOpenBlock, i as bulkConfirmable, n as assertCanRunLegal, o as isActorOk, s as openCaseBlocks, t as assertCanRunDraft } from "./gate-D_cdzZ7d.mjs";
-import { n as missingDocAlerts, r as surroundingContext, t as DOC_KIND_LABEL } from "./verify-DMx7rUkh.mjs";
+import { a as formatReviewTime, c as openCaseBlocks, i as bulkConfirmable, l as rowHasOpenBlock, n as assertCanRunLegal, o as gateMessage, s as isActorOk, t as assertCanRunDraft } from "./gate-NBgAVkoM.mjs";
+import { n as missingDocAlerts, r as surroundingContext, t as DOC_KIND_LABEL } from "./verify-BSOzmg-n.mjs";
 import { c as mergeCoverageAlerts, f as sourceToCitation, i as getKnowledge, s as knowledgeAsDocuments, t as FORCE_LABEL } from "./knowledge-CgCadX7m.mjs";
 import { i as cn, n as Button, r as HostNotice, t as AppHeader } from "./app-header-BHhNK3Ut.mjs";
 import { S as ArrowLeft, _ as Download, b as BookOpen, c as Play, f as FileUp, i as Trash2, m as FileSearch, n as Undo2, o as Scale, p as FileText, r as TriangleAlert, s as RotateCcw, t as X, u as Info, v as CircleAlert, y as Check } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as Route } from "./router-DOwJhhO6.mjs";
+import { n as Route } from "./router-B2-14HSF.mjs";
 import { n as Input, t as Badge } from "./badge-DMO-R7ZR.mjs";
-import { a as rehydrateCases, i as createDemoCase, n as applyDemoAdvice, o as useCases, r as buildDemoDraft } from "./store-Cr1V80dz.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/case._caseId-DBnl9-Io.js
+import { a as rehydrateCases, i as createDemoCase, n as applyDemoAdvice, o as useCases, r as buildDemoDraft } from "./store-pZUdrObc.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/case._caseId-_6CYJOvd.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function AlertsList({ alerts, compact, actor, onAck }) {
@@ -1202,9 +1202,9 @@ function CaseWorkspace() {
 	}
 	async function runLegal() {
 		if (!rec) return;
-		const gateErr = assertCanRunLegal(rec.rows, rec.alerts);
-		if (gateErr) {
-			toast.error(gateErr);
+		const gateFail = assertCanRunLegal(rec.rows, rec.alerts);
+		if (gateFail) {
+			toast.error(gateMessage(gateFail, "legal"));
 			setTab("gate");
 			return;
 		}
@@ -1269,9 +1269,9 @@ function CaseWorkspace() {
 	}
 	async function runDraft() {
 		if (!rec) return;
-		const gateErr = assertCanRunDraft(rec.rows, rec.alerts);
-		if (gateErr) {
-			toast.error(gateErr);
+		const gateFail = assertCanRunDraft(rec.rows, rec.alerts);
+		if (gateFail) {
+			toast.error(gateMessage(gateFail, "draft"));
 			setTab("gate");
 			return;
 		}
@@ -1348,7 +1348,7 @@ function CaseWorkspace() {
 			toast.error("請先填簽署人，並寫至少四字說明。");
 			return;
 		}
-		toast.success("阻擋項已知識，留下簽署紀錄。");
+		toast.success("阻擋項已知悉，留下簽署紀錄。");
 	}
 	function exportJson() {
 		if (!rec) return;
@@ -1599,7 +1599,7 @@ function CaseWorkspace() {
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "2. 所有事實、證據、法源均須可追溯來源。法源只來自知識庫。" }),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "3. 知識庫沒有的條文必須標「涵蓋不足」，不得裝成已分析。" }),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "4. 確認必須留下簽署人與時間。有阻擋提示的列不能一鍵帶過。" }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "5. 未知識的阻擋項不能做法源分析或撰稿。涵蓋不足只擋該列。" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "5. 未知悉的阻擋項不能做法源分析或撰稿。涵蓋不足只擋該列。" }),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "6. 教學要旨與已停止採用之內部意見不得寫進初稿。" })
 									]
 								})]
@@ -1756,7 +1756,7 @@ function nextAction(review, phase, hasDraft, blockCount, signerOk) {
 	if (blockCount > 0) return {
 		id: "wait",
 		label: "待知悉阻擋項",
-		hint: `有 ${blockCount} 則阻擋提示尚未知識。請到「管控」以簽署人留下說明後，才能做法源分析。`
+		hint: `有 ${blockCount} 則阻擋提示尚未知悉。請到「管控」以簽署人留下說明後，才能做法源分析。`
 	};
 	if (!signerOk) return {
 		id: "wait",

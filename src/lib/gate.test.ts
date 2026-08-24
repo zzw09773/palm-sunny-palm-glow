@@ -1,8 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  assertCanRunDraft,
   assertCanRunLegal,
   bulkConfirmable,
+  gateMessage,
   openCaseBlocks,
   rowHasOpenBlock,
   stampHuman,
@@ -47,13 +49,30 @@ describe("human gate", () => {
 
   it("runLegal requires ack of case blocks and signed confirms", () => {
     const unsigned = [{ id: "r2", human: { status: "confirmed" as const, actor: "", at: 0 } }];
-    assert.ok(assertCanRunLegal(unsigned, [blockR1])?.includes("未知識"));
+    assert.equal(assertCanRunLegal(unsigned, [blockR1])?.code, "open_blocks");
 
     const signed = [{ id: "r2", human: stampHuman("confirmed", "林律師") }];
-    assert.ok(assertCanRunLegal(signed, [blockR1])?.includes("未知識"));
+    assert.equal(assertCanRunLegal(signed, [blockR1])?.code, "open_blocks");
 
     const acked = [{ ...blockR1, ack: { actor: "林律師", at: 1, note: "已知悉，先分析" } }];
     assert.equal(assertCanRunLegal(signed, acked), null);
     assert.equal(assertCanRunLegal(signed, [coverage]), null);
+  });
+
+  it("draft copy follows the code, not string surgery", () => {
+    const none: { id: string; human: ReturnType<typeof blankHuman> }[] = [];
+    const noConfirm = assertCanRunDraft(none, []);
+    assert.equal(noConfirm?.code, "no_confirmed");
+    const draftNone = gateMessage(noConfirm!, "draft");
+    assert.equal(draftNone, "至少確認一列，才能生成初稿。");
+    assert.equal(draftNone.includes("阻擋"), false);
+
+    const blocked = assertCanRunDraft(none, [blockR1]);
+    assert.equal(blocked?.code, "open_blocks");
+    assert.match(gateMessage(blocked!, "draft"), /未知悉的阻擋項/);
+
+    const unsigned = [{ id: "r2", human: { status: "confirmed" as const, actor: "", at: 0 } }];
+    assert.equal(assertCanRunDraft(unsigned, [])?.code, "unsigned");
+    assert.equal(gateMessage({ code: "unsigned" }, "draft"), "已確認列缺少簽署人或時間，請重新確認。");
   });
 });

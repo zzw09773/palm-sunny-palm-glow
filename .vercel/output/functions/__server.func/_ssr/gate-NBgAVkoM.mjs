@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/gate-D_cdzZ7d.js
+//#region node_modules/.nitro/vite/services/ssr/assets/gate-NBgAVkoM.js
 function blankHuman() {
 	return {
 		status: "unreviewed",
@@ -31,18 +31,30 @@ function rowHasOpenBlock(rowId, alerts) {
 function bulkConfirmable(rows, alerts) {
 	return rows.filter((r) => r.human.status !== "rejected" && r.human.status !== "confirmed" && !rowHasOpenBlock(r.id, alerts));
 }
-function assertCanRunLegal(rows, alerts) {
+function assertCanRun(rows, alerts) {
 	const blocks = openCaseBlocks(alerts);
-	if (blocks.length) return `尚有 ${blocks.length} 則未知識的阻擋項。請先在管控頁知悉並放行，或退回相關列。`;
+	if (blocks.length) return {
+		code: "open_blocks",
+		blockCount: blocks.length
+	};
 	const confirmed = rows.filter((r) => r.human.status === "confirmed");
-	if (confirmed.length === 0) return "至少確認一列，才會做法源檢索與策略分析。";
-	if (confirmed.filter((r) => !isActorOk(r.human.actor) || !r.human.at).length) return "已確認列缺少簽署人或時間，請重新確認。";
+	if (confirmed.length === 0) return { code: "no_confirmed" };
+	if (confirmed.filter((r) => !isActorOk(r.human.actor) || !r.human.at).length) return { code: "unsigned" };
 	return null;
 }
+function assertCanRunLegal(rows, alerts) {
+	return assertCanRun(rows, alerts);
+}
 function assertCanRunDraft(rows, alerts) {
-	const legal = assertCanRunLegal(rows, alerts);
-	if (legal) return legal.includes("法源") ? "尚有未知識的阻擋項，不能生成初稿。" : legal.replace("做法源檢索與策略分析", "生成初稿");
-	return null;
+	return assertCanRun(rows, alerts);
+}
+function gateMessage(fail, skill) {
+	if (fail.code === "open_blocks") {
+		const n = fail.blockCount ?? 1;
+		return skill === "draft" ? `尚有 ${n} 則未知悉的阻擋項，不能生成初稿。請先在管控頁知悉並放行，或退回相關列。` : `尚有 ${n} 則未知悉的阻擋項。請先在管控頁知悉並放行，或退回相關列。`;
+	}
+	if (fail.code === "no_confirmed") return skill === "draft" ? "至少確認一列，才能生成初稿。" : "至少確認一列，才會做法源檢索與策略分析。";
+	return "已確認列缺少簽署人或時間，請重新確認。";
 }
 function formatReviewTime(at) {
 	if (!at) return "";
@@ -56,4 +68,4 @@ function formatReviewTime(at) {
 	});
 }
 //#endregion
-export { formatReviewTime as a, rowHasOpenBlock as c, bulkConfirmable as i, stampHuman as l, assertCanRunLegal as n, isActorOk as o, blankHuman as r, openCaseBlocks as s, assertCanRunDraft as t };
+export { formatReviewTime as a, openCaseBlocks as c, bulkConfirmable as i, rowHasOpenBlock as l, assertCanRunLegal as n, gateMessage as o, blankHuman as r, isActorOk as s, assertCanRunDraft as t, stampHuman as u };

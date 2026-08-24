@@ -21,12 +21,21 @@ import {
 } from "@/lib/demo-case";
 import { mergeCoverageAlerts, FORCE_LABEL } from "@/lib/knowledge";
 import { generateDraft } from "@/lib/draft";
+import {
+  assertCanRunDraft,
+  assertCanRunLegal,
+  bulkConfirmable,
+  formatReviewTime,
+  isActorOk,
+  openCaseBlocks,
+} from "@/lib/gate";
 import { analyzeLegal } from "@/lib/legal";
 import { DRAFT_STEPS, LEGAL_STEPS, MAPPING_STEPS } from "@/lib/pipeline";
 import { useCases, rehydrateCases } from "@/lib/store";
 import { missingDocAlerts } from "@/lib/verify";
 import type { CaseRecord, HumanStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/case/$caseId")({
   component: CaseWorkspace,
@@ -43,7 +52,10 @@ function CaseWorkspace() {
   const patch = useCases((s) => s.patch);
   const updateDocuments = useCases((s) => s.updateDocuments);
   const setRowHuman = useCases((s) => s.setRowHuman);
-  const confirmAllRows = useCases((s) => s.confirmAllRows);
+  const confirmClearRows = useCases((s) => s.confirmClearRows);
+  const ackCaseAlert = useCases((s) => s.ackAlert);
+  const signer = useCases((s) => s.signer);
+  const setSigner = useCases((s) => s.setSigner);
 
   const [tab, setTab] = useState<Tab>("table");
   const [cite, setCite] = useState<CiteTarget | null>(null);
@@ -68,8 +80,8 @@ function CaseWorkspace() {
     if (!rec) return { total: 0, confirmed: 0, pending: 0, advised: 0 };
     return {
       total: rec.rows.length,
-      confirmed: rec.rows.filter((r) => r.humanStatus === "confirmed").length,
-      pending: rec.rows.filter((r) => r.humanStatus !== "confirmed").length,
+      confirmed: rec.rows.filter((r) => r.human.status === "confirmed").length,
+      pending: rec.rows.filter((r) => r.human.status !== "confirmed").length,
       advised: rec.rows.filter((r) => r.advice).length,
     };
   }, [rec]);
@@ -94,7 +106,10 @@ function CaseWorkspace() {
   }
 
   const running = rec.pipelineStatus === "running";
-  const next = nextAction(review, rec.phase, Boolean(rec.draft));
+  const blocks = openCaseBlocks(rec.alerts);
+  const confirmable = bulkConfirmable(rec.rows, rec.alerts);
+  const signerOk = isActorOk(signer);
+  const next = nextAction(review, rec.phase, Boolean(rec.draft), blocks.length, signerOk);
 
   async function runSteps(steps: { id: string }[], delay: number) {
     if (!rec) return;
@@ -162,8 +177,10 @@ function CaseWorkspace() {
 
   async function runLegal() {
     if (!rec) return;
-    if (review.confirmed === 0) {
-      toast.error("至少確認一列，才會做法源檢索與策略分析。");
+    const gateErr = assertCanRunLegal(rec.rows, rec.alerts);
+    if (gateErr) {
+      toast.error(gateErr);
+      setTab("gate");
       return;
     }
     patch(rec.id, { pipelineStatus: "running", pipelineStep: "s5", pipelineError: undefined });
@@ -194,8 +211,11 @@ function CaseWorkspace() {
           original: r.original.text,
           claim: r.claim.text,
           gaps: r.gaps,
-          confirmed: r.humanStatus === "confirmed",
+          confirmed: r.human.status === "confirmed",
+          actor: r.human.actor,
+          at: r.human.at,
         })),
+        alerts: rec.alerts,
       },
     });
     if (!result.ok) {
@@ -221,8 +241,10 @@ function CaseWorkspace() {
 
   async function runDraft() {
     if (!rec) return;
-    if (review.confirmed === 0) {
-      toast.error("沒有已確認爭點，不能寫初稿。");
+    const gateErr = assertCanRunDraft(rec.rows, rec.alerts);
+    if (gateErr) {
+      toast.error(gateErr);
+      setTab("gate");
       return;
     }
     patch(rec.id, { pipelineStatus: "running", pipelineStep: "s7", pipelineError: undefined });
@@ -241,7 +263,7 @@ function CaseWorkspace() {
       return;
     }
 
-    const result = await generateDraft({ data: { meta: rec.meta, rows: rec.rows } });
+    const result = await generateDraft({ data: { meta: rec.meta, rows: rec.rows, alerts: rec.alerts } });
     if (!result.ok) {
       patch(rec.id, { pipelineStatus: "error", pipelineError: result.error, pipelineStep: "s7" });
       toast.error(result.error);
@@ -265,13 +287,39 @@ function CaseWorkspace() {
 
   function onHuman(rowId: string, status: HumanStatus) {
     if (!rec) return;
-    setRowHuman(rec.id, rowId, status);
+    if (!isActorOk(signer)) {
+      toast.error("請先填簽署人，確認才會留下紀錄。");
+      return;
+    }
+    const ok = setRowHuman(rec.id, rowId, status, signer);
+    if (!ok) toast.error("請先填簽署人。");
   }
 
-  function confirmAll() {
+  function confirmClear() {
     if (!rec) return;
-    confirmAllRows(rec.id);
-    toast.success("未退回的列已確認。下一步可做法源分析。");
+    if (!isActorOk(signer)) {
+      toast.error("請先填簽署人。");
+      return;
+    }
+    const { confirmed, skipped } = confirmClearRows(rec.id, signer);
+    if (confirmed === 0 && skipped === 0) {
+      toast.error("沒有可一鍵確認的列。有阻擋提示的列必須先知悉或逐列處理。");
+      return;
+    }
+    toast.success(
+      skipped
+        ? `已確認 ${confirmed} 列。另有 ${skipped} 列因阻擋提示未一鍵確認。`
+        : `已確認 ${confirmed} 列。`,
+    );
+  }
+
+  function onAck(alertId: string, note: string) {
+    if (!rec) return;
+    if (!ackCaseAlert(rec.id, alertId, signer, note)) {
+      toast.error("請先填簽署人，並寫至少四字說明。");
+      return;
+    }
+    toast.success("阻擋項已知識，留下簽署紀錄。");
   }
 
   function exportJson() {
@@ -315,9 +363,9 @@ function CaseWorkspace() {
                 重新對照
               </Button>
             ) : null}
-            {next.id === "wait" && rec.rows.length > 0 ? (
-              <Button variant="outline" size="sm" onClick={confirmAll} disabled={running}>
-                全部確認
+            {confirmable.length > 0 ? (
+              <Button variant="outline" size="sm" onClick={confirmClear} disabled={running || !signerOk}>
+                確認無阻擋列
               </Button>
             ) : null}
             <Button size="sm" onClick={onPrimary} disabled={running || next.id === "wait"}>
@@ -359,6 +407,18 @@ function CaseWorkspace() {
               <dt className="tracking-widest">審查</dt>
               <dd className="tabular-nums text-foreground">
                 {review.confirmed}/{review.total} 已確認
+              </dd>
+            </div>
+            <div className="min-w-40">
+              <dt className="tracking-widest">本機簽署人</dt>
+              <dd className="mt-1">
+                <Input
+                  className="h-9 w-44"
+                  placeholder="姓名或職章"
+                  value={signer}
+                  onChange={(e) => setSigner(e.target.value)}
+                  aria-label="本機簽署人"
+                />
               </dd>
             </div>
           </dl>
@@ -425,7 +485,7 @@ function CaseWorkspace() {
               </ul>
             ) : null}
             {review.advised > 0 ? <CaseSources record={rec} onCite={setCite} /> : null}
-            <MappingTable record={rec} onCite={setCite} onHuman={onHuman} />
+            <MappingTable record={rec} onCite={setCite} onHuman={onHuman} canSign={signerOk} />
             <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
               點出處回到原文或知識庫條文。涵蓋不足的列、未確認的列都不會寫進答辯初稿。
             </p>
@@ -478,8 +538,9 @@ function CaseWorkspace() {
                 <li>1. 不得捏造資料；資料不足標示「待確認」。</li>
                 <li>2. 所有事實、證據、法源均須可追溯來源。法源只來自知識庫。</li>
                 <li>3. 知識庫沒有的條文必須標「涵蓋不足」，不得裝成已分析。</li>
-                <li>4. 重大法律判斷保留 Human-in-the-loop。</li>
-                <li>5. 教學要旨與已停止採用之內部意見不得寫進初稿。</li>
+                <li>4. 確認必須留下簽署人與時間。有阻擋提示的列不能一鍵帶過。</li>
+                <li>5. 未知識的阻擋項不能做法源分析或撰稿。涵蓋不足只擋該列。</li>
+                <li>6. 教學要旨與已停止採用之內部意見不得寫進初稿。</li>
               </ol>
             </section>
             <section className="rounded-xl bg-card p-5 shadow-[var(--shadow-border)]">
@@ -490,8 +551,39 @@ function CaseWorkspace() {
               </p>
               <p className="mt-2 text-sm text-muted-foreground">{next.hint}</p>
               <div className="mt-5">
-                <AlertsList alerts={rec.alerts} />
+                <AlertsList alerts={rec.alerts} actor={signer} onAck={onAck} />
               </div>
+            </section>
+            <section className="rounded-xl bg-card p-5 shadow-[var(--shadow-border)] md:col-span-2">
+              <h2 className="font-serif text-lg">簽署紀錄</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                本機簽署人不是帳號。正式系統應接內網身分。
+              </p>
+              <ul className="mt-4 divide-y divide-border text-sm">
+                {rec.rows.filter((r) => r.human.at).length === 0 ? (
+                  <li className="py-3 text-muted-foreground">還沒有確認紀錄。</li>
+                ) : (
+                  rec.rows
+                    .filter((r) => r.human.at)
+                    .map((r) => (
+                      <li key={r.id} className="flex flex-wrap justify-between gap-2 py-3">
+                        <span>
+                          {r.title}
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {r.human.status === "confirmed"
+                              ? "確認"
+                              : r.human.status === "rejected"
+                                ? "退回"
+                                : "補件"}
+                          </span>
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {r.human.actor} · {formatReviewTime(r.human.at)}
+                        </span>
+                      </li>
+                    ))
+                )}
+              </ul>
             </section>
           </div>
         ) : null}
@@ -597,15 +689,31 @@ function nextAction(
   review: { total: number; confirmed: number; advised: number },
   phase: string,
   hasDraft: boolean,
+  blockCount: number,
+  signerOk: boolean,
 ) {
   if (review.total === 0) {
     return { id: "map" as const, label: "開始分析", hint: "請先備妥一審判決與上訴理由。" };
+  }
+  if (blockCount > 0) {
+    return {
+      id: "wait" as const,
+      label: "待知悉阻擋項",
+      hint: `有 ${blockCount} 則阻擋提示尚未知識。請到「管控」以簽署人留下說明後，才能做法源分析。`,
+    };
+  }
+  if (!signerOk) {
+    return {
+      id: "wait" as const,
+      label: "待填簽署人",
+      hint: "確認、退回、補件都會留下簽署人與時間。請先在案件頁填寫本機簽署人。",
+    };
   }
   if (review.confirmed === 0) {
     return {
       id: "wait" as const,
       label: "待確認後繼續",
-      hint: "對照表已產出。請逐列確認、退回或補件。至少一列確認後，才會做法源檢索與策略分析。",
+      hint: "對照表已產出。請逐列確認，或確認無阻擋列。有阻擋提示的列不能一鍵帶過。",
     };
   }
   if (review.advised === 0) {

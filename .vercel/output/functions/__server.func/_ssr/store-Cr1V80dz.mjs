@@ -1,7 +1,8 @@
-import { t as missingDocAlerts } from "./verify-Ch_IWwmQ.mjs";
+import { i as bulkConfirmable, l as stampHuman, o as isActorOk, r as blankHuman } from "./gate-D_cdzZ7d.mjs";
+import { n as missingDocAlerts } from "./verify-DMx7rUkh.mjs";
 import { a as hydrateSource, c as mergeCoverageAlerts, o as insufficientAdvice } from "./knowledge-CgCadX7m.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/store-BiCC799s.js
+//#region node_modules/.nitro/vite/services/ssr/assets/store-Cr1V80dz.js
 var JUDGMENT = `臺灣桃園地方法院民事判決
 113年度重訴字第218號
 
@@ -139,6 +140,8 @@ var EVIDENCE = `證據目錄（一審原告提出／本件被上訴人持有）
 三、被證4維修工單僅有影本，未說明與主軸跳動之對應關係。
 四、上訴人主張「當週三次元量床檢測」，檢測原始數據檔未附。`;
 var DEMO_CASE_ID = "demo-chen-guang-218";
+var DEMO_ACTOR = "示範簽署（虛構）";
+var DEMO_NOTE = "完整產出示範，非正式簽署。";
 function createDemoCase(now = Date.now()) {
 	return {
 		id: DEMO_CASE_ID,
@@ -246,7 +249,7 @@ function createDemoCase(now = Date.now()) {
 				],
 				evidenceStatus: "partial",
 				confidence: "high",
-				humanStatus: "unreviewed",
+				human: blankHuman(),
 				advice: null,
 				gaps: ["被證1現有版本找不到上訴理由所引「暫不成立契約」原句，需調閱原件。"],
 				aiNote: "對齊清楚。攻擊點在原審是否漏未論斷被證1，屬程序指摘，宜先核對函文原文再寫。"
@@ -315,7 +318,7 @@ function createDemoCase(now = Date.now()) {
 				],
 				evidenceStatus: "partial",
 				confidence: "medium",
-				humanStatus: "unreviewed",
+				human: blankHuman(),
 				advice: null,
 				gaps: [
 					"公正第三人鑑定報告雙方均未提出。",
@@ -376,7 +379,7 @@ function createDemoCase(now = Date.now()) {
 				}],
 				evidenceStatus: "partial",
 				confidence: "medium",
-				humanStatus: "unreviewed",
+				human: blankHuman(),
 				advice: null,
 				gaps: ["被證4僅有影本，且未說明與主軸跳動之對應關係。"],
 				aiNote: "法律爭點是「受領」與「驗收合格」是否同一。表內只陳列兩造用法，不替你下結論。"
@@ -433,7 +436,7 @@ function createDemoCase(now = Date.now()) {
 				}],
 				evidenceStatus: "mapped",
 				confidence: "high",
-				humanStatus: "unreviewed",
+				human: blankHuman(),
 				advice: null,
 				gaps: ["減少價金300萬元之計算依據未見於卷內鑑定或估價資料。", "內部註記：上訴人未於一審為預備之減少價金聲明，二審始提出是否合法，待律師確認。"],
 				aiNote: "金額列可對上原文。減少價金是否為二審新攻擊方法，屬重大程序判斷，保留人工審查，系統不建議策略。"
@@ -464,7 +467,7 @@ function createDemoCase(now = Date.now()) {
 				evidence: [],
 				evidenceStatus: "missing",
 				confidence: "low",
-				humanStatus: "unreviewed",
+				human: blankHuman(),
 				advice: null,
 				gaps: ["知識庫目前沒有政府採購法、採購契約或相關函釋。"],
 				aiNote: "此列用來示範法源涵蓋不足：對得上上訴原文，但庫內沒有可引用的有效法源。"
@@ -647,7 +650,7 @@ function applyDemoAdvice(rows) {
 	}));
 }
 function buildDemoDraft(meta, rows) {
-	const confirmed = rows.filter((r) => r.humanStatus === "confirmed");
+	const confirmed = rows.filter((r) => r.human.status === "confirmed");
 	const skipped = confirmed.filter((r) => r.advice?.coverage === "insufficient");
 	const writable = confirmed.filter((r) => r.advice?.coverage !== "insufficient");
 	const sections = writable.map((r, i) => {
@@ -694,12 +697,25 @@ function createFinishedDemo(now = Date.now()) {
 	const base = createDemoCase(now);
 	const rows = applyDemoAdvice(base.rows.map((r) => ({
 		...r,
-		humanStatus: "confirmed"
+		human: {
+			status: "confirmed",
+			actor: DEMO_ACTOR,
+			at: now,
+			note: DEMO_NOTE
+		}
 	})));
+	const alerts = mergeCoverageAlerts(base.alerts, rows).map((a) => a.severity === "block" && a.type !== "coverage" ? {
+		...a,
+		ack: {
+			actor: DEMO_ACTOR,
+			at: now,
+			note: "示範已知識阻擋項，非正式簽署。"
+		}
+	} : a);
 	return {
 		...base,
 		rows,
-		alerts: mergeCoverageAlerts(base.alerts, rows),
+		alerts,
 		pipelineStatus: "complete",
 		pipelineStep: "s7",
 		phase: "drafted",
@@ -712,6 +728,16 @@ function stamp(record) {
 		updatedAt: Date.now()
 	};
 }
+function asHuman(r, fallbackAt) {
+	if (r.human?.status) return r.human;
+	const status = r.humanStatus ?? "unreviewed";
+	if (status === "unreviewed") return blankHuman();
+	return {
+		status,
+		actor: "（舊資料，簽署人未記錄）",
+		at: fallbackAt
+	};
+}
 function migrate(c) {
 	return {
 		...c,
@@ -719,6 +745,7 @@ function migrate(c) {
 		draft: c.draft ?? null,
 		rows: (c.rows ?? []).map((r) => ({
 			...r,
+			human: asHuman(r, c.updatedAt ?? c.createdAt ?? 0),
 			advice: r.advice ? {
 				...r.advice,
 				coverage: r.advice.coverage ?? "ok",
@@ -729,8 +756,10 @@ function migrate(c) {
 }
 var useCases = create()(persist((set, get) => ({
 	cases: [],
+	signer: "",
 	hydrated: false,
 	setHydrated: () => set({ hydrated: true }),
+	setSigner: (name) => set({ signer: name }),
 	upsert: (record) => set((s) => {
 		const next = stamp(migrate(record));
 		const idx = s.cases.findIndex((c) => c.id === next.id);
@@ -784,23 +813,75 @@ var useCases = create()(persist((set, get) => ({
 		...c,
 		...patch
 	}) : c) })),
-	setRowHuman: (caseId, rowId, status) => set((s) => ({ cases: s.cases.map((c) => c.id !== caseId ? c : stamp({
-		...c,
-		rows: c.rows.map((r) => r.id === rowId ? {
-			...r,
-			humanStatus: status
-		} : r)
-	})) })),
-	confirmAllRows: (caseId) => set((s) => ({ cases: s.cases.map((c) => c.id !== caseId ? c : stamp({
-		...c,
-		rows: c.rows.map((r) => r.humanStatus === "rejected" ? r : {
-			...r,
-			humanStatus: "confirmed"
-		})
-	})) }))
+	setRowHuman: (caseId, rowId, status, actor, note) => {
+		if (!isActorOk(actor)) return false;
+		set((s) => ({ cases: s.cases.map((c) => c.id !== caseId ? c : stamp({
+			...c,
+			rows: c.rows.map((r) => r.id === rowId ? {
+				...r,
+				human: stampHuman(status, actor, note)
+			} : r)
+		})) }));
+		return true;
+	},
+	confirmClearRows: (caseId, actor) => {
+		if (!isActorOk(actor)) return {
+			confirmed: 0,
+			skipped: 0
+		};
+		const rec = get().cases.find((c) => c.id === caseId);
+		if (!rec) return {
+			confirmed: 0,
+			skipped: 0
+		};
+		const okIds = new Set(bulkConfirmable(rec.rows, rec.alerts).map((r) => r.id));
+		const confirmed = okIds.size;
+		const skipped = rec.rows.filter((r) => r.human.status !== "rejected" && r.human.status !== "confirmed" && !okIds.has(r.id)).length;
+		set((s) => ({ cases: s.cases.map((c) => {
+			if (c.id !== caseId) return c;
+			return stamp({
+				...c,
+				rows: c.rows.map((r) => okIds.has(r.id) ? {
+					...r,
+					human: stampHuman("confirmed", actor)
+				} : r)
+			});
+		}) }));
+		return {
+			confirmed,
+			skipped
+		};
+	},
+	ackAlert: (caseId, alertId, actor, note) => {
+		if (!isActorOk(actor) || note.trim().length < 4) return false;
+		let found = false;
+		set((s) => ({ cases: s.cases.map((c) => {
+			if (c.id !== caseId) return c;
+			const alerts = c.alerts.map((a) => {
+				if (a.id !== alertId) return a;
+				found = true;
+				return {
+					...a,
+					ack: {
+						actor: actor.trim(),
+						at: Date.now(),
+						note: note.trim()
+					}
+				};
+			});
+			return stamp({
+				...c,
+				alerts
+			});
+		}) }));
+		return found;
+	}
 }), {
-	name: "duizhao-v3",
-	partialize: (s) => ({ cases: s.cases }),
+	name: "duizhao-v4",
+	partialize: (s) => ({
+		cases: s.cases,
+		signer: s.signer
+	}),
 	skipHydration: true
 }));
 function rehydrateCases() {

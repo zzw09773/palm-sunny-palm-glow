@@ -1,14 +1,20 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
+import { t as assertCanRunDraft } from "./gate-D_cdzZ7d.mjs";
 import { n as extractJson, r as grokJson, t as asString } from "./grok-BUXKJX7j.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/draft-D4aWTXlr.js
+//#region node_modules/.nitro/vite/services/ssr/assets/draft-CrL4bOvY.js
 var generateDraft_createServerFn_handler = createServerRpc({
 	id: "2c00ba9ac22270c18e18781201febbf4a0d1219a77ef6fc8bda8cdd48b26ab8b",
 	name: "generateDraft",
 	filename: "src/lib/draft.ts"
 }, (opts) => generateDraft.__executeServer(opts));
 var generateDraft = createServerFn({ method: "POST" }).validator((input) => input).handler(generateDraft_createServerFn_handler, async ({ data }) => {
-	const confirmed = data.rows.filter((r) => r.humanStatus === "confirmed");
+	const gateErr = assertCanRunDraft(data.rows, data.alerts);
+	if (gateErr) return {
+		ok: false,
+		error: gateErr
+	};
+	const confirmed = data.rows.filter((r) => r.human.status === "confirmed");
 	if (confirmed.length === 0) return {
 		ok: false,
 		error: "沒有已確認的爭點，不能生成初稿。"

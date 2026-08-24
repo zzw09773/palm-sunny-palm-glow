@@ -1,8 +1,9 @@
 import { t as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
+import { n as assertCanRunLegal } from "./gate-D_cdzZ7d.mjs";
 import { d as retrieveScored, l as refsFromIds, o as insufficientAdvice, r as assessCoverage } from "./knowledge-CgCadX7m.mjs";
 import { n as extractJson, r as grokJson, t as asString } from "./grok-BUXKJX7j.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/legal-DMaMtpZl.js
+//#region node_modules/.nitro/vite/services/ssr/assets/legal-CfrlW6Ks.js
 var STRENGTHS = [
 	"strong",
 	"medium",
@@ -18,6 +19,18 @@ var analyzeLegal_createServerFn_handler = createServerRpc({
 	filename: "src/lib/legal.ts"
 }, (opts) => analyzeLegal.__executeServer(opts));
 var analyzeLegal = createServerFn({ method: "POST" }).validator((input) => input).handler(analyzeLegal_createServerFn_handler, async ({ data }) => {
+	const gateErr = assertCanRunLegal(data.rows.map((r) => ({
+		id: r.id,
+		human: {
+			status: r.confirmed ? "confirmed" : "unreviewed",
+			actor: r.actor,
+			at: r.at
+		}
+	})), data.alerts);
+	if (gateErr) return {
+		ok: false,
+		error: gateErr
+	};
 	const adviceById = {};
 	const hitsById = {};
 	const confirmed = data.rows.filter((r) => r.confirmed);
@@ -77,7 +90,6 @@ ${JSON.stringify(needModel, null, 2)}`
 			const o = item ?? {};
 			const id = asString(o.id);
 			if (!id || adviceById[id]) continue;
-			const rowTitle = needModel.find((r) => r.id === id)?.title ?? id;
 			const strengthRaw = asString(o.strength, "unclear");
 			const strength = STRENGTHS.includes(strengthRaw) ? strengthRaw : "unclear";
 			const ids = Array.isArray(o.sourceIds) ? o.sourceIds.filter((x) => typeof x === "string") : [];
@@ -87,7 +99,8 @@ ${JSON.stringify(needModel, null, 2)}`
 			let coverage = assessCoverage(hits);
 			if (sources.filter((s) => s.citeClass === "binding" || s.citeClass === "internal").length === 0) coverage = sources.length ? "thin" : "insufficient";
 			if (coverage === "insufficient") {
-				adviceById[id] = insufficientAdvice(rowTitle);
+				const title = needModel.find((r) => r.id === id)?.title ?? id;
+				adviceById[id] = insufficientAdvice(title);
 				continue;
 			}
 			adviceById[id] = {

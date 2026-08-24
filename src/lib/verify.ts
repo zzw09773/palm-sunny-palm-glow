@@ -1,39 +1,89 @@
-import { findExcerptLocation } from "./pages";
+import { blankHuman } from "./gate.ts";
+import { findExcerptLocation } from "./pages.ts";
 import type {
   AlertItem,
   AnalyzeResult,
   CaseDocument,
   CellStatus,
+  DocKind,
   MappedCell,
   MappingRow,
-} from "./types";
+} from "./types.ts";
+import { DOC_KIND_LABEL } from "./types.ts";
 
-function unverifiable(cell: MappedCell, docs: CaseDocument[]): MappedCell {
-  if (cell.status === "missing") return { ...cell, citation: null };
+export const COLUMN_KIND = {
+  appeal: "appeal",
+  original: "judgment",
+  claim: "pleading",
+  evidence: "evidence",
+} as const satisfies Record<string, DocKind>;
+
+function unverifiable(
+  cell: MappedCell,
+  docs: CaseDocument[],
+  kind: DocKind,
+  columnLabel: string,
+): { cell: MappedCell; gap?: string } {
+  if (cell.status === "missing") return { cell: { ...cell, citation: null } };
   if (!cell.citation?.excerpt) {
     return {
-      ...cell,
-      citation: null,
-      status: cell.status === "mapped" ? "pending" : cell.status,
+      cell: {
+        ...cell,
+        citation: null,
+        status: cell.status === "mapped" ? "pending" : cell.status,
+      },
     };
   }
-  const loc = findExcerptLocation(cell.citation.excerpt, docs);
-  if (!loc) {
+  const scoped = docs.filter((d) => d.kind === kind);
+  const loc = findExcerptLocation(cell.citation.excerpt, scoped);
+  if (loc) {
     return {
-      text: cell.text,
-      citation: null,
-      status: "pending",
+      cell: {
+        ...cell,
+        citation: {
+          ...cell.citation,
+          docId: loc.doc.id,
+          docName: loc.doc.name,
+          page: loc.page,
+        },
+      },
     };
   }
+  const elsewhere = findExcerptLocation(cell.citation.excerpt, docs);
+  const gap = elsewhere
+    ? `${columnLabel}摘錄對得上「${elsewhere.doc.name}」，但該欄只能引用${DOC_KIND_LABEL[kind]}，已改為待確認。`
+    : `${columnLabel}摘錄無法在${DOC_KIND_LABEL[kind]}定位，已改為待確認。`;
   return {
-    ...cell,
-    citation: {
-      ...cell.citation,
-      docId: loc.doc.id,
-      docName: loc.doc.name,
-      page: loc.page,
-    },
+    cell: { text: cell.text, citation: null, status: "pending" },
+    gap,
   };
+}
+
+function verifyEvidenceItem(
+  item: MappingRow["evidence"][number],
+  docs: CaseDocument[],
+): { item: MappingRow["evidence"][number]; gap?: string } {
+  if (!item.citation?.excerpt) return { item: { ...item, citation: null } };
+  const scoped = docs.filter((d) => d.kind === COLUMN_KIND.evidence);
+  const loc = findExcerptLocation(item.citation.excerpt, scoped);
+  if (loc) {
+    return {
+      item: {
+        ...item,
+        citation: {
+          ...item.citation,
+          docId: loc.doc.id,
+          docName: loc.doc.name,
+          page: loc.page,
+        },
+      },
+    };
+  }
+  const elsewhere = findExcerptLocation(item.citation.excerpt, docs);
+  const gap = elsewhere
+    ? `證據摘錄對得上「${elsewhere.doc.name}」，但證據欄只能引用${DOC_KIND_LABEL.evidence}，已移除引用。`
+    : "證據摘錄無法在證據資料定位，已移除引用。";
+  return { item: { ...item, citation: null }, gap };
 }
 
 export function verifyAnalyzeResult(
@@ -42,36 +92,17 @@ export function verifyAnalyzeResult(
 ): AnalyzeResult {
   const extraAlerts: AlertItem[] = [];
   const rows: MappingRow[] = result.rows.map((row) => {
-    const appeal = unverifiable(row.appeal, docs);
-    const original = unverifiable(row.original, docs);
-    const claim = unverifiable(row.claim, docs);
-    const evidence = row.evidence.map((item) => {
-      if (!item.citation?.excerpt) return { ...item, citation: null };
-      const loc = findExcerptLocation(item.citation.excerpt, docs);
-      if (!loc) return { ...item, citation: null };
-      return {
-        ...item,
-        citation: {
-          ...item.citation,
-          docId: loc.doc.id,
-          docName: loc.doc.name,
-          page: loc.page,
-        },
-      };
-    });
+    const appeal = unverifiable(row.appeal, docs, COLUMN_KIND.appeal, "上訴理由");
+    const original = unverifiable(row.original, docs, COLUMN_KIND.original, "原審理由");
+    const claim = unverifiable(row.claim, docs, COLUMN_KIND.claim, "我方主張");
+    const evidenceBits = row.evidence.map((item) => verifyEvidenceItem(item, docs));
+    const evidence = evidenceBits.map((b) => b.item);
     const gaps = [...row.gaps];
-    if (row.appeal.citation && !appeal.citation) {
-      gaps.push("上訴理由摘錄無法在原文定位，已改為待確認。");
-    }
-    if (row.original.citation && !original.citation) {
-      gaps.push("原審理由摘錄無法在原文定位，已改為待確認。");
-    }
-    if (row.claim.citation && !claim.citation) {
-      gaps.push("我方主張摘錄無法在原文定位，已改為待確認。");
-    }
-    const lostEvidence = row.evidence.filter((item, i) => item.citation && !evidence[i]?.citation);
-    if (lostEvidence.length) {
-      gaps.push(`有 ${lostEvidence.length} 筆證據摘錄無法定位，已自對照表移除引用。`);
+    if (appeal.gap) gaps.push(appeal.gap);
+    if (original.gap) gaps.push(original.gap);
+    if (claim.gap) gaps.push(claim.gap);
+    for (const bit of evidenceBits) {
+      if (bit.gap) gaps.push(bit.gap);
     }
     const evidenceStatus: CellStatus =
       evidence.length === 0
@@ -87,20 +118,20 @@ export function verifyAnalyzeResult(
         id: `verify-${row.id}`,
         type: "gap",
         severity: "warn",
-        message: `爭點「${row.title}」部分摘錄無法回溯原文，已標待確認。`,
+        message: `爭點「${row.title}」部分摘錄無法在對應文書定位，已標待確認。`,
         relatedRowIds: [row.id],
       });
     }
 
     return {
       ...row,
-      appeal,
-      original,
-      claim,
+      appeal: appeal.cell,
+      original: original.cell,
+      claim: claim.cell,
       evidence,
       evidenceStatus,
       gaps,
-      humanStatus: "unreviewed" as const,
+      human: blankHuman(),
     };
   });
 

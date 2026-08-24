@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { blankHuman } from "./gate";
 import { missingDocAlerts, verifyAnalyzeResult } from "./verify";
 import type {
   AlertItem,
@@ -99,7 +100,7 @@ function coerceResult(raw: unknown): AnalyzeResult {
       }),
       evidenceStatus: "pending",
       confidence,
-      humanStatus: "unreviewed",
+      human: blankHuman(),
       gaps: Array.isArray(r.gaps) ? r.gaps.filter((g) => typeof g === "string") : [],
       aiNote: asString(r.aiNote),
       advice: null,
@@ -153,7 +154,8 @@ export const analyzeCase = createServerFn({ method: "POST" })
 2. 找不到對應就 status 設為 pending 或 missing，citation 設為 null，並在 gaps 說明缺什麼。
 3. 不要給勝負預測或教人怎麼打贏。aiNote 只能指出對齊情況、缺件與「供參考」的觀察。
 4. 頁碼若文件有【第 N 頁】標記就用該頁；否則填 1。
-5. 只輸出 JSON，不要 markdown。`;
+5. appeal.citation 只能出自 kind=appeal 的文件；original 只能出自 judgment；claim 只能出自 pleading；evidence 只能出自 evidence。上訴狀轉述原審的句子不得標成原審理由出處。
+6. 只輸出 JSON，不要 markdown。`;
 
     const user = `請依 Skills 1–4 產出對照表。
 Skill 1 文件辨識：案號、法院、當事人、案由。

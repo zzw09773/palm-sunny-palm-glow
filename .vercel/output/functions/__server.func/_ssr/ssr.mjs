@@ -89,7 +89,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-BIAVEW2h.mjs");
+	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-BwNB3pu3.mjs");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -111,15 +111,15 @@ async function getStartManifest(matchedRoutes) {
 var manifest = {
 	"2c00ba9ac22270c18e18781201febbf4a0d1219a77ef6fc8bda8cdd48b26ab8b": {
 		functionName: "generateDraft_createServerFn_handler",
-		importer: () => import("./draft-D4aWTXlr.mjs")
+		importer: () => import("./draft-CrL4bOvY.mjs")
 	},
 	"3d2fed9e7e1d7f545904939d5e793cbddac8b5c7245b840ef81e38082c1ecc67": {
 		functionName: "analyzeCase_createServerFn_handler",
-		importer: () => import("./analyze-CAy5UMVr.mjs")
+		importer: () => import("./analyze-CQLmEwSQ.mjs")
 	},
 	"69018df79fc5b4e31af2bbea59d0d7c47389d0c350b9d2beeb0122738af98160": {
 		functionName: "analyzeLegal_createServerFn_handler",
-		importer: () => import("./legal-DMaMtpZl.mjs")
+		importer: () => import("./legal-CfrlW6Ks.mjs")
 	}
 };
 async function getServerFnById(id, access) {
@@ -1389,7 +1389,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./router-BHkikYHX.mjs").then((n) => n.t),
+		import("./router-DOwJhhO6.mjs").then((n) => n.t),
 		import("./start-5Z2QO8AU.mjs"),
 		import("./empty-plugin-adapters-D9UWiqvJ.mjs")
 	]);

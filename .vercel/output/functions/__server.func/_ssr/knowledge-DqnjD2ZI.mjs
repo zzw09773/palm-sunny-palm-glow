@@ -2,17 +2,11 @@ import { i as __toESM } from "../_runtime.mjs";
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { n as LEGAL_KB, t as FORCE_LABEL, u as retrieveLegal } from "./knowledge-CgCadX7m.mjs";
-import { i as cn, n as Button, r as HostNotice, t as AppHeader } from "./button-Bw3-y1kF.mjs";
-import { t as Badge } from "./badge-Bb6grNmF.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/knowledge-CIg7deCD.js
+import { i as cn, n as Button, r as HostNotice, t as AppHeader } from "./app-header-BHhNK3Ut.mjs";
+import { n as Input, t as Badge } from "./badge-DMO-R7ZR.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/knowledge-DqnjD2ZI.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
-function Input({ className, ...props }) {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-		className: cn("flex h-11 w-full rounded-md border border-input bg-paper px-3 text-sm text-foreground shadow-[var(--shadow-border)] placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-50", className),
-		...props
-	});
-}
 var KIND_FILTERS = [
 	{
 		id: "all",

@@ -1,16 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { asString, extractJson, grokJson } from "./grok";
-import type { CaseDraft, CaseMeta, MappingRow } from "./types";
+import { assertCanRunDraft } from "./gate";
+import type { AlertItem, CaseDraft, CaseMeta, MappingRow } from "./types";
 
 type DraftInput = {
   meta: CaseMeta;
   rows: MappingRow[];
+  alerts: AlertItem[];
 };
 
 export const generateDraft = createServerFn({ method: "POST" })
   .validator((input: DraftInput) => input)
   .handler(async ({ data }) => {
-    const confirmed = data.rows.filter((r) => r.humanStatus === "confirmed");
+    const gateErr = assertCanRunDraft(data.rows, data.alerts);
+    if (gateErr) return { ok: false as const, error: gateErr };
+
+    const confirmed = data.rows.filter((r) => r.human.status === "confirmed");
     if (confirmed.length === 0) {
       return { ok: false as const, error: "沒有已確認的爭點，不能生成初稿。" };
     }

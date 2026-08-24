@@ -1,4 +1,5 @@
 import type { CaseDraft, CaseRecord, MappingRow, RowAdvice } from "./types";
+import { blankHuman } from "./gate";
 import { hydrateSource, insufficientAdvice, mergeCoverageAlerts } from "./knowledge";
 
 const JUDGMENT = `臺灣桃園地方法院民事判決
@@ -142,6 +143,9 @@ const EVIDENCE = `證據目錄（一審原告提出／本件被上訴人持有�
 四、上訴人主張「當週三次元量床檢測」，檢測原始數據檔未附。`;
 
 export const DEMO_CASE_ID = "demo-chen-guang-218";
+export const DEMO_ACTOR = "示範簽署（虛構）";
+const DEMO_NOTE = "完整產出示範，非正式簽署。";
+
 
 export function createDemoCase(now = Date.now()): CaseRecord {
   return {
@@ -253,7 +257,7 @@ export function createDemoCase(now = Date.now()): CaseRecord {
         ],
         evidenceStatus: "partial",
         confidence: "high",
-        humanStatus: "unreviewed",
+        human: blankHuman(),
         advice: null,
         gaps: ["被證1現有版本找不到上訴理由所引「暫不成立契約」原句，需調閱原件。"],
         aiNote: "對齊清楚。攻擊點在原審是否漏未論斷被證1，屬程序指摘，宜先核對函文原文再寫。",
@@ -325,7 +329,7 @@ export function createDemoCase(now = Date.now()): CaseRecord {
         ],
         evidenceStatus: "partial",
         confidence: "medium",
-        humanStatus: "unreviewed",
+        human: blankHuman(),
         advice: null,
         gaps: [
           "公正第三人鑑定報告雙方均未提出。",
@@ -391,7 +395,7 @@ export function createDemoCase(now = Date.now()): CaseRecord {
         ],
         evidenceStatus: "partial",
         confidence: "medium",
-        humanStatus: "unreviewed",
+        human: blankHuman(),
         advice: null,
         gaps: ["被證4僅有影本，且未說明與主軸跳動之對應關係。"],
         aiNote: "法律爭點是「受領」與「驗收合格」是否同一。表內只陳列兩造用法，不替你下結論。",
@@ -454,7 +458,7 @@ export function createDemoCase(now = Date.now()): CaseRecord {
         ],
         evidenceStatus: "mapped",
         confidence: "high",
-        humanStatus: "unreviewed",
+        human: blankHuman(),
         advice: null,
         gaps: [
           "減少價金300萬元之計算依據未見於卷內鑑定或估價資料。",
@@ -489,7 +493,7 @@ export function createDemoCase(now = Date.now()): CaseRecord {
         evidence: [],
         evidenceStatus: "missing",
         confidence: "low",
-        humanStatus: "unreviewed",
+        human: blankHuman(),
         advice: null,
         gaps: ["知識庫目前沒有政府採購法、採購契約或相關函釋。"],
         aiNote: "此列用來示範法源涵蓋不足：對得上上訴原文，但庫內沒有可引用的有效法源。",
@@ -699,7 +703,7 @@ export function buildDemoDraft(
   meta: CaseRecord["meta"],
   rows: MappingRow[],
 ): CaseDraft {
-  const confirmed = rows.filter((r) => r.humanStatus === "confirmed");
+  const confirmed = rows.filter((r) => r.human.status === "confirmed");
   const skipped = confirmed.filter((r) => r.advice?.coverage === "insufficient");
   const writable = confirmed.filter((r) => r.advice?.coverage !== "insufficient");
   const sections = writable.map((r, i) => {
@@ -765,13 +769,23 @@ export function createFinishedDemo(now = Date.now()): CaseRecord {
   const base = createDemoCase(now);
   const confirmed = base.rows.map((r) => ({
     ...r,
-    humanStatus: "confirmed" as const,
+    human: {
+      status: "confirmed" as const,
+      actor: DEMO_ACTOR,
+      at: now,
+      note: DEMO_NOTE,
+    },
   }));
   const rows = applyDemoAdvice(confirmed);
+  const alerts = mergeCoverageAlerts(base.alerts, rows).map((a) =>
+    a.severity === "block" && a.type !== "coverage"
+      ? { ...a, ack: { actor: DEMO_ACTOR, at: now, note: "示範已知識阻擋項，非正式簽署。" } }
+      : a,
+  );
   return {
     ...base,
     rows,
-    alerts: mergeCoverageAlerts(base.alerts, rows),
+    alerts,
     pipelineStatus: "complete",
     pipelineStep: "s7",
     phase: "drafted",

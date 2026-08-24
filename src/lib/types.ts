@@ -29,6 +29,13 @@ export type Confidence = "high" | "medium" | "low";
 
 export type HumanStatus = "unreviewed" | "confirmed" | "rejected" | "needs_supplement";
 
+export type HumanReview = {
+  status: HumanStatus;
+  actor: string;
+  at: number;
+  note?: string;
+};
+
 export type MappedCell = {
   text: string;
   citation: Citation | null;
@@ -78,7 +85,7 @@ export type MappingRow = {
   evidence: EvidenceItem[];
   evidenceStatus: CellStatus;
   confidence: Confidence;
-  humanStatus: HumanStatus;
+  human: HumanReview;
   gaps: string[];
   aiNote: string;
   advice: RowAdvice | null;
@@ -87,12 +94,19 @@ export type MappingRow = {
 export type AlertType = "missing_doc" | "gap" | "contradiction" | "coverage";
 export type AlertSeverity = "info" | "warn" | "block";
 
+export type AlertAck = {
+  actor: string;
+  at: number;
+  note: string;
+};
+
 export type AlertItem = {
   id: string;
   type: AlertType;
   severity: AlertSeverity;
   message: string;
   relatedRowIds: string[];
+  ack?: AlertAck;
 };
 
 export type CaseMeta = {

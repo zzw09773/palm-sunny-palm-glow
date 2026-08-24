@@ -4,7 +4,9 @@ import { Check, FileSearch, RotateCcw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { AdviceBand } from "@/components/advice-band";
+import { Badge } from "@/components/ui/badge";
 import { CellStatusPill, ConfidencePill, CoveragePill, HumanPill } from "@/components/status-pills";
+import { formatReviewTime, rowHasOpenBlock } from "@/lib/gate";
 import type { CaseRecord, Citation, HumanStatus, MappedCell, MappingRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -19,10 +21,12 @@ export function MappingTable({
   record,
   onCite,
   onHuman,
+  canSign,
 }: {
   record: CaseRecord;
   onCite: (target: CiteTarget) => void;
   onHuman: (rowId: string, status: HumanStatus) => void;
+  canSign: boolean;
 }) {
   if (record.rows.length === 0) {
     return (
@@ -65,9 +69,15 @@ export function MappingTable({
                   <p className="font-medium leading-snug">{row.title}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <ConfidencePill value={row.confidence} />
-                    <HumanPill status={row.humanStatus} />
+                    <HumanPill status={row.human.status} />
                     {row.advice ? <CoveragePill value={row.advice.coverage} /> : null}
+                    {rowHasOpenBlock(row.id, record.alerts) ? <Badge variant="missing">有阻擋</Badge> : null}
                   </div>
+                  {row.human.at ? (
+                    <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                      {row.human.actor} · {formatReviewTime(row.human.at)}
+                    </p>
+                  ) : null}
                 </td>
                 <CellTd
                   cell={row.appeal}
@@ -135,7 +145,7 @@ export function MappingTable({
                   </ul>
                 </td>
                 <td className="px-4 py-4">
-                  <RowActions row={row} onHuman={onHuman} />
+                  <RowActions row={row} onHuman={onHuman} canSign={canSign} />
                 </td>
               </tr>
               {row.advice ? (
@@ -171,10 +181,16 @@ export function MappingTable({
               <h3 className="font-serif text-base">{row.title}</h3>
               <div className="flex flex-wrap gap-1.5">
                 <ConfidencePill value={row.confidence} />
-                <HumanPill status={row.humanStatus} />
+                <HumanPill status={row.human.status} />
+                {rowHasOpenBlock(row.id, record.alerts) ? <Badge variant="missing">有阻擋</Badge> : null}
                 {row.advice ? <CoveragePill value={row.advice.coverage} /> : null}
               </div>
             </header>
+            {row.human.at ? (
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {row.human.actor} · {formatReviewTime(row.human.at)}
+              </p>
+            ) : null}
             <Separator className="my-3" />
             <MobileBlock
               label="上訴理由"
@@ -268,7 +284,7 @@ export function MappingTable({
               </div>
             ) : null}
             <div className="mt-3">
-              <RowActions row={row} onHuman={onHuman} />
+              <RowActions row={row} onHuman={onHuman} canSign={canSign} />
             </div>
           </article>
         ))}
@@ -338,17 +354,21 @@ function MobileBlock({
 function RowActions({
   row,
   onHuman,
+  canSign,
 }: {
   row: MappingRow;
   onHuman: (rowId: string, status: HumanStatus) => void;
+  canSign: boolean;
 }) {
   const btn = (status: HumanStatus, label: string, icon: ReactNode) => (
     <Button
       type="button"
       size="sm"
-      variant={row.humanStatus === status ? "default" : "outline"}
+      variant={row.human.status === status ? "default" : "outline"}
       aria-label={label}
-      className={cn("h-10 min-w-10 px-2.5", row.humanStatus === status && "pointer-events-none")}
+      title={canSign ? label : "請先填簽署人"}
+      disabled={!canSign && row.human.status !== status}
+      className={cn("h-10 min-w-10 px-2.5", row.human.status === status && "pointer-events-none")}
       onClick={() => onHuman(row.id, status)}
     >
       {icon}

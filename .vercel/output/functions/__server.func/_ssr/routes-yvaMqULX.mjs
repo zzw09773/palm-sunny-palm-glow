@@ -2,10 +2,10 @@ import { i as __toESM } from "../_runtime.mjs";
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { _ as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
-import { n as Button, r as HostNotice, t as AppHeader } from "./button-Bw3-y1kF.mjs";
+import { n as Button, r as HostNotice, t as AppHeader } from "./app-header-BHhNK3Ut.mjs";
 import { a as ShieldCheck, b as BookOpen, d as Gavel, g as FileCheck2, h as FilePenLine, l as Library, o as Scale, x as ArrowRight } from "../_libs/lucide-react.mjs";
-import { a as rehydrateCases, o as useCases, t as DEMO_CASE_ID } from "./store-BiCC799s.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-D6me_OZT.js
+import { a as rehydrateCases, o as useCases, t as DEMO_CASE_ID } from "./store-Cr1V80dz.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-yvaMqULX.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function Home() {
@@ -122,7 +122,7 @@ function Home() {
 							{
 								n: "03",
 								t: "人來拍板",
-								d: "確認前，不做策略定案、不寫初稿。"
+								d: "確認留下簽署人與時間。有阻擋提示的列不能一鍵帶過。"
 							},
 							{
 								n: "04",
@@ -236,8 +236,8 @@ function Home() {
 								},
 								{
 									n: "3",
-									t: "人工確認",
-									d: "缺件、矛盾、涵蓋不足都先過眼。"
+									t: "簽署確認",
+									d: "阻擋項要知識。確認留下人與時間。"
 								},
 								{
 									n: "4",

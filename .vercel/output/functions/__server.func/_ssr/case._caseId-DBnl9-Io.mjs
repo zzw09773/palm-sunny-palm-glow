@@ -4,18 +4,19 @@ import { _ as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { a as DialogOverlay, i as DialogDescription, n as DialogClose, o as DialogPortal, r as DialogContent, s as DialogTitle, t as Dialog } from "../_libs/@radix-ui/react-dialog+[...].mjs";
 import { n as TSS_SERVER_FUNCTION, r as getServerFnById, t as createServerFn } from "./ssr.mjs";
-import { n as surroundingContext, t as missingDocAlerts } from "./verify-Ch_IWwmQ.mjs";
+import { a as formatReviewTime, c as rowHasOpenBlock, i as bulkConfirmable, n as assertCanRunLegal, o as isActorOk, s as openCaseBlocks, t as assertCanRunDraft } from "./gate-D_cdzZ7d.mjs";
+import { n as missingDocAlerts, r as surroundingContext, t as DOC_KIND_LABEL } from "./verify-DMx7rUkh.mjs";
 import { c as mergeCoverageAlerts, f as sourceToCitation, i as getKnowledge, s as knowledgeAsDocuments, t as FORCE_LABEL } from "./knowledge-CgCadX7m.mjs";
-import { i as cn, n as Button, r as HostNotice, t as AppHeader } from "./button-Bw3-y1kF.mjs";
+import { i as cn, n as Button, r as HostNotice, t as AppHeader } from "./app-header-BHhNK3Ut.mjs";
 import { S as ArrowLeft, _ as Download, b as BookOpen, c as Play, f as FileUp, i as Trash2, m as FileSearch, n as Undo2, o as Scale, p as FileText, r as TriangleAlert, s as RotateCcw, t as X, u as Info, v as CircleAlert, y as Check } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as Route } from "./router-BHkikYHX.mjs";
-import { t as Badge } from "./badge-Bb6grNmF.mjs";
-import { a as rehydrateCases, i as createDemoCase, n as applyDemoAdvice, o as useCases, r as buildDemoDraft } from "./store-BiCC799s.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/case._caseId-CVLGVq9K.js
+import { n as Route } from "./router-DOwJhhO6.mjs";
+import { n as Input, t as Badge } from "./badge-DMO-R7ZR.mjs";
+import { a as rehydrateCases, i as createDemoCase, n as applyDemoAdvice, o as useCases, r as buildDemoDraft } from "./store-Cr1V80dz.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/case._caseId-DBnl9-Io.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
-function AlertsList({ alerts, compact }) {
+function AlertsList({ alerts, compact, actor, onAck }) {
 	if (alerts.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 		className: "text-sm text-muted-foreground",
 		children: "目前沒有缺件、矛盾或法源涵蓋提示。"
@@ -23,18 +24,62 @@ function AlertsList({ alerts, compact }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 		className: cn("grid gap-2", compact && "md:grid-cols-2"),
 		children: alerts.map((a) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
-			className: cn("flex gap-3 rounded-lg px-3 py-3 text-sm leading-relaxed shadow-[var(--shadow-border)]", a.severity === "block" && "bg-gap-fg", a.severity === "warn" && "bg-pending-fg", a.severity === "info" && "bg-card"),
+			className: cn("flex gap-3 rounded-lg px-3 py-3 text-sm leading-relaxed shadow-[var(--shadow-border)]", a.severity === "block" && !a.ack && a.type !== "coverage" && "bg-gap-fg", a.severity === "block" && (a.ack || a.type === "coverage") && "bg-gap-fg/60", a.severity === "warn" && "bg-pending-fg", a.severity === "info" && "bg-card"),
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 				className: "mt-0.5 shrink-0 text-muted-foreground",
 				children: a.severity === "block" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "size-4 text-gap" }) : a.severity === "warn" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "size-4 text-pending" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Info, { className: "size-4" })
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "text-[10px] tracking-[0.14em] text-muted-foreground",
-				children: a.type === "missing_doc" ? "缺件" : a.type === "contradiction" ? "矛盾" : a.type === "coverage" ? "法源涵蓋" : "缺口"
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mt-0.5",
-				children: a.message
-			})] })]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "min-w-0 flex-1",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "text-[10px] tracking-[0.14em] text-muted-foreground",
+						children: [
+							a.type === "missing_doc" ? "缺件" : a.type === "contradiction" ? "矛盾" : a.type === "coverage" ? "法源涵蓋" : "缺口",
+							a.severity === "block" && a.type !== "coverage" && !a.ack ? " · 阻擋" : "",
+							a.ack ? " · 已知悉" : ""
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-0.5",
+						children: a.message
+					}),
+					a.ack ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "mt-1 text-[11px] text-muted-foreground",
+						children: [
+							a.ack.actor,
+							" · ",
+							formatReviewTime(a.ack.at),
+							" · ",
+							a.ack.note
+						]
+					}) : null,
+					onAck && openCaseBlocks([a]).length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AckRow, {
+						actor: actor ?? "",
+						onAck: (note) => onAck(a.id, note)
+					}) : null
+				]
+			})]
 		}, a.id))
+	});
+}
+function AckRow({ actor, onAck }) {
+	const [note, setNote] = (0, import_react.useState)("");
+	const ready = actor.trim().length >= 2 && note.trim().length >= 4;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "mt-2 flex flex-col gap-2 sm:flex-row sm:items-center",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
+			className: "h-9",
+			placeholder: "知悉說明（必填，例如：已調原件／先分析）",
+			value: note,
+			onChange: (e) => setNote(e.target.value)
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+			type: "button",
+			size: "sm",
+			disabled: !ready,
+			title: !actor.trim() ? "請先填簽署人" : "知悉並放行",
+			onClick: () => onAck(note),
+			children: "知悉並放行"
+		})]
 	});
 }
 function CitationBody({ citation, documents, caption }) {
@@ -121,13 +166,6 @@ function Textarea({ className, ...props }) {
 		...props
 	});
 }
-var DOC_KIND_LABEL = {
-	judgment: "一審判決",
-	appeal: "上訴理由",
-	pleading: "我方書狀",
-	evidence: "證據資料",
-	other: "其他"
-};
 async function extractPdfText(file) {
 	const { getDocument, GlobalWorkerOptions } = await import("../_libs/pdfjs-dist.mjs").then((n) => n.t);
 	GlobalWorkerOptions.workerSrc = (await import("./pdf.worker.min-C4v1Kq3M.mjs")).default;
@@ -508,7 +546,7 @@ function CoveragePill({ value }) {
 		children: "法源足夠"
 	});
 }
-function MappingTable({ record, onCite, onHuman }) {
+function MappingTable({ record, onCite, onHuman, canSign }) {
 	if (record.rows.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "rounded-xl bg-card px-6 py-16 text-center shadow-[var(--shadow-border)]",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -566,17 +604,32 @@ function MappingTable({ record, onCite, onHuman }) {
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
 							className: "px-4 py-4",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "font-medium leading-snug",
-								children: row.title
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mt-2 flex flex-wrap gap-1.5",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfidencePill, { value: row.confidence }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HumanPill, { status: row.humanStatus }),
-									row.advice ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CoveragePill, { value: row.advice.coverage }) : null
-								]
-							})]
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "font-medium leading-snug",
+									children: row.title
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mt-2 flex flex-wrap gap-1.5",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfidencePill, { value: row.confidence }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HumanPill, { status: row.human.status }),
+										row.advice ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CoveragePill, { value: row.advice.coverage }) : null,
+										rowHasOpenBlock(row.id, record.alerts) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Badge, {
+											variant: "missing",
+											children: "有阻擋"
+										}) : null
+									]
+								}),
+								row.human.at ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "mt-2 text-[11px] leading-relaxed text-muted-foreground",
+									children: [
+										row.human.actor,
+										" · ",
+										formatReviewTime(row.human.at)
+									]
+								}) : null
+							]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CellTd, {
 							cell: row.appeal,
@@ -632,7 +685,8 @@ function MappingTable({ record, onCite, onHuman }) {
 							className: "px-4 py-4",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RowActions, {
 								row,
-								onHuman
+								onHuman,
+								canSign
 							})
 						})
 					]
@@ -668,11 +722,23 @@ function MappingTable({ record, onCite, onHuman }) {
 						className: "flex flex-wrap gap-1.5",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfidencePill, { value: row.confidence }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HumanPill, { status: row.humanStatus }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HumanPill, { status: row.human.status }),
+							rowHasOpenBlock(row.id, record.alerts) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Badge, {
+								variant: "missing",
+								children: "有阻擋"
+							}) : null,
 							row.advice ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CoveragePill, { value: row.advice.coverage }) : null
 						]
 					})]
 				}),
+				row.human.at ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+					className: "mt-2 text-[11px] text-muted-foreground",
+					children: [
+						row.human.actor,
+						" · ",
+						formatReviewTime(row.human.at)
+					]
+				}) : null,
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Separator, { className: "my-3" }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MobileBlock, {
 					label: "上訴理由",
@@ -750,7 +816,8 @@ function MappingTable({ record, onCite, onHuman }) {
 					className: "mt-3",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RowActions, {
 						row,
-						onHuman
+						onHuman,
+						canSign
 					})
 				})
 			]
@@ -815,13 +882,15 @@ function MobileBlock({ label, cell, onCite }) {
 		]
 	});
 }
-function RowActions({ row, onHuman }) {
+function RowActions({ row, onHuman, canSign }) {
 	const btn = (status, label, icon) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 		type: "button",
 		size: "sm",
-		variant: row.humanStatus === status ? "default" : "outline",
+		variant: row.human.status === status ? "default" : "outline",
 		"aria-label": label,
-		className: cn("h-10 min-w-10 px-2.5", row.humanStatus === status && "pointer-events-none"),
+		title: canSign ? label : "請先填簽署人",
+		disabled: !canSign && row.human.status !== status,
+		className: cn("h-10 min-w-10 px-2.5", row.human.status === status && "pointer-events-none"),
 		onClick: () => onHuman(row.id, status),
 		children: [icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 			className: "hidden sm:inline",
@@ -1005,7 +1074,10 @@ function CaseWorkspace() {
 	const patch = useCases((s) => s.patch);
 	const updateDocuments = useCases((s) => s.updateDocuments);
 	const setRowHuman = useCases((s) => s.setRowHuman);
-	const confirmAllRows = useCases((s) => s.confirmAllRows);
+	const confirmClearRows = useCases((s) => s.confirmClearRows);
+	const ackCaseAlert = useCases((s) => s.ackAlert);
+	const signer = useCases((s) => s.signer);
+	const setSigner = useCases((s) => s.setSigner);
 	const [tab, setTab] = (0, import_react.useState)("table");
 	const [cite, setCite] = (0, import_react.useState)(null);
 	const rec = record;
@@ -1035,8 +1107,8 @@ function CaseWorkspace() {
 		};
 		return {
 			total: rec.rows.length,
-			confirmed: rec.rows.filter((r) => r.humanStatus === "confirmed").length,
-			pending: rec.rows.filter((r) => r.humanStatus !== "confirmed").length,
+			confirmed: rec.rows.filter((r) => r.human.status === "confirmed").length,
+			pending: rec.rows.filter((r) => r.human.status !== "confirmed").length,
 			advised: rec.rows.filter((r) => r.advice).length
 		};
 	}, [rec]);
@@ -1058,7 +1130,10 @@ function CaseWorkspace() {
 		})]
 	});
 	const running = rec.pipelineStatus === "running";
-	const next = nextAction(review, rec.phase, Boolean(rec.draft));
+	const blocks = openCaseBlocks(rec.alerts);
+	const confirmable = bulkConfirmable(rec.rows, rec.alerts);
+	const signerOk = isActorOk(signer);
+	const next = nextAction(review, rec.phase, Boolean(rec.draft), blocks.length, signerOk);
 	async function runSteps(steps, delay) {
 		if (!rec) return;
 		for (const step of steps) {
@@ -1127,8 +1202,10 @@ function CaseWorkspace() {
 	}
 	async function runLegal() {
 		if (!rec) return;
-		if (review.confirmed === 0) {
-			toast.error("至少確認一列，才會做法源檢索與策略分析。");
+		const gateErr = assertCanRunLegal(rec.rows, rec.alerts);
+		if (gateErr) {
+			toast.error(gateErr);
+			setTab("gate");
 			return;
 		}
 		patch(rec.id, {
@@ -1152,15 +1229,20 @@ function CaseWorkspace() {
 			return;
 		}
 		await runSteps(LEGAL_STEPS.slice(0, 1), 200);
-		const result = await analyzeLegal({ data: { rows: rec.rows.map((r) => ({
-			id: r.id,
-			title: r.title,
-			appeal: r.appeal.text,
-			original: r.original.text,
-			claim: r.claim.text,
-			gaps: r.gaps,
-			confirmed: r.humanStatus === "confirmed"
-		})) } });
+		const result = await analyzeLegal({ data: {
+			rows: rec.rows.map((r) => ({
+				id: r.id,
+				title: r.title,
+				appeal: r.appeal.text,
+				original: r.original.text,
+				claim: r.claim.text,
+				gaps: r.gaps,
+				confirmed: r.human.status === "confirmed",
+				actor: r.human.actor,
+				at: r.human.at
+			})),
+			alerts: rec.alerts
+		} });
 		if (!result.ok) {
 			patch(rec.id, {
 				pipelineStatus: "error",
@@ -1187,8 +1269,10 @@ function CaseWorkspace() {
 	}
 	async function runDraft() {
 		if (!rec) return;
-		if (review.confirmed === 0) {
-			toast.error("沒有已確認爭點，不能寫初稿。");
+		const gateErr = assertCanRunDraft(rec.rows, rec.alerts);
+		if (gateErr) {
+			toast.error(gateErr);
+			setTab("gate");
 			return;
 		}
 		patch(rec.id, {
@@ -1211,7 +1295,8 @@ function CaseWorkspace() {
 		}
 		const result = await generateDraft({ data: {
 			meta: rec.meta,
-			rows: rec.rows
+			rows: rec.rows,
+			alerts: rec.alerts
 		} });
 		if (!result.ok) {
 			patch(rec.id, {
@@ -1238,12 +1323,32 @@ function CaseWorkspace() {
 	}
 	function onHuman(rowId, status) {
 		if (!rec) return;
-		setRowHuman(rec.id, rowId, status);
+		if (!isActorOk(signer)) {
+			toast.error("請先填簽署人，確認才會留下紀錄。");
+			return;
+		}
+		if (!setRowHuman(rec.id, rowId, status, signer)) toast.error("請先填簽署人。");
 	}
-	function confirmAll() {
+	function confirmClear() {
 		if (!rec) return;
-		confirmAllRows(rec.id);
-		toast.success("未退回的列已確認。下一步可做法源分析。");
+		if (!isActorOk(signer)) {
+			toast.error("請先填簽署人。");
+			return;
+		}
+		const { confirmed, skipped } = confirmClearRows(rec.id, signer);
+		if (confirmed === 0 && skipped === 0) {
+			toast.error("沒有可一鍵確認的列。有阻擋提示的列必須先知悉或逐列處理。");
+			return;
+		}
+		toast.success(skipped ? `已確認 ${confirmed} 列。另有 ${skipped} 列因阻擋提示未一鍵確認。` : `已確認 ${confirmed} 列。`);
+	}
+	function onAck(alertId, note) {
+		if (!rec) return;
+		if (!ackCaseAlert(rec.id, alertId, signer, note)) {
+			toast.error("請先填簽署人，並寫至少四字說明。");
+			return;
+		}
+		toast.success("阻擋項已知識，留下簽署紀錄。");
 	}
 	function exportJson() {
 		if (!rec) return;
@@ -1280,12 +1385,12 @@ function CaseWorkspace() {
 						className: "hidden sm:inline-flex",
 						children: "重新對照"
 					}) : null,
-					next.id === "wait" && rec.rows.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+					confirmable.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 						variant: "outline",
 						size: "sm",
-						onClick: confirmAll,
-						disabled: running,
-						children: "全部確認"
+						onClick: confirmClear,
+						disabled: running || !signerOk,
+						children: "確認無阻擋列"
 					}) : null,
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 						size: "sm",
@@ -1346,7 +1451,23 @@ function CaseWorkspace() {
 									review.total,
 									" 已確認"
 								]
-							})] })
+							})] }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-40",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", {
+									className: "tracking-widest",
+									children: "本機簽署人"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", {
+									className: "mt-1",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
+										className: "h-9 w-44",
+										placeholder: "姓名或職章",
+										value: signer,
+										onChange: (e) => setSigner(e.target.value),
+										"aria-label": "本機簽署人"
+									})
+								})]
+							})
 						]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
@@ -1414,7 +1535,8 @@ function CaseWorkspace() {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MappingTable, {
 								record: rec,
 								onCite: setCite,
-								onHuman
+								onHuman,
+								canSign: signerOk
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "px-1 text-[11px] leading-relaxed text-muted-foreground",
@@ -1464,45 +1586,86 @@ function CaseWorkspace() {
 					}) : null,
 					tab === "gate" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "grid gap-6 md:grid-cols-2",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-							className: "rounded-xl bg-card p-5 shadow-[var(--shadow-border)]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
-								className: "flex items-center gap-2 font-serif text-lg",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scale, { className: "size-4" }), "管控原則"]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", {
-								className: "mt-4 space-y-3 text-sm leading-relaxed",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+								className: "rounded-xl bg-card p-5 shadow-[var(--shadow-border)]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
+									className: "flex items-center gap-2 font-serif text-lg",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scale, { className: "size-4" }), "管控原則"]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", {
+									className: "mt-4 space-y-3 text-sm leading-relaxed",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "1. 不得捏造資料；資料不足標示「待確認」。" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "2. 所有事實、證據、法源均須可追溯來源。法源只來自知識庫。" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "3. 知識庫沒有的條文必須標「涵蓋不足」，不得裝成已分析。" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "4. 確認必須留下簽署人與時間。有阻擋提示的列不能一鍵帶過。" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "5. 未知識的阻擋項不能做法源分析或撰稿。涵蓋不足只擋該列。" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "6. 教學要旨與已停止採用之內部意見不得寫進初稿。" })
+									]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+								className: "rounded-xl bg-card p-5 shadow-[var(--shadow-border)]",
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "1. 不得捏造資料；資料不足標示「待確認」。" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "2. 所有事實、證據、法源均須可追溯來源。法源只來自知識庫。" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "3. 知識庫沒有的條文必須標「涵蓋不足」，不得裝成已分析。" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "4. 重大法律判斷保留 Human-in-the-loop。" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "5. 教學要旨與已停止採用之內部意見不得寫進初稿。" })
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+										className: "font-serif text-lg",
+										children: "人工審查進度"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+										className: "mt-2 font-serif text-4xl tabular-nums",
+										children: [review.confirmed, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "text-lg text-muted-foreground",
+											children: [" / ", review.total]
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "mt-2 text-sm text-muted-foreground",
+										children: next.hint
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "mt-5",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertsList, {
+											alerts: rec.alerts,
+											actor: signer,
+											onAck
+										})
+									})
 								]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-							className: "rounded-xl bg-card p-5 shadow-[var(--shadow-border)]",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-									className: "font-serif text-lg",
-									children: "人工審查進度"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-									className: "mt-2 font-serif text-4xl tabular-nums",
-									children: [review.confirmed, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "text-lg text-muted-foreground",
-										children: [" / ", review.total]
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "mt-2 text-sm text-muted-foreground",
-									children: next.hint
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "mt-5",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertsList, { alerts: rec.alerts })
-								})
-							]
-						})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+								className: "rounded-xl bg-card p-5 shadow-[var(--shadow-border)] md:col-span-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+										className: "font-serif text-lg",
+										children: "簽署紀錄"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "mt-1 text-sm text-muted-foreground",
+										children: "本機簽署人不是帳號。正式系統應接內網身分。"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+										className: "mt-4 divide-y divide-border text-sm",
+										children: rec.rows.filter((r) => r.human.at).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+											className: "py-3 text-muted-foreground",
+											children: "還沒有確認紀錄。"
+										}) : rec.rows.filter((r) => r.human.at).map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+											className: "flex flex-wrap justify-between gap-2 py-3",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [r.title, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "ml-2 text-xs text-muted-foreground",
+												children: r.human.status === "confirmed" ? "確認" : r.human.status === "rejected" ? "退回" : "補件"
+											})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "text-xs text-muted-foreground",
+												children: [
+													r.human.actor,
+													" · ",
+													formatReviewTime(r.human.at)
+												]
+											})]
+										}, r.id))
+									})
+								]
+							})
+						]
 					}) : null
 				]
 			}),
@@ -1584,16 +1747,26 @@ function CaseSources({ record, onCite }) {
 		]
 	});
 }
-function nextAction(review, phase, hasDraft) {
+function nextAction(review, phase, hasDraft, blockCount, signerOk) {
 	if (review.total === 0) return {
 		id: "map",
 		label: "開始分析",
 		hint: "請先備妥一審判決與上訴理由。"
 	};
+	if (blockCount > 0) return {
+		id: "wait",
+		label: "待知悉阻擋項",
+		hint: `有 ${blockCount} 則阻擋提示尚未知識。請到「管控」以簽署人留下說明後，才能做法源分析。`
+	};
+	if (!signerOk) return {
+		id: "wait",
+		label: "待填簽署人",
+		hint: "確認、退回、補件都會留下簽署人與時間。請先在案件頁填寫本機簽署人。"
+	};
 	if (review.confirmed === 0) return {
 		id: "wait",
 		label: "待確認後繼續",
-		hint: "對照表已產出。請逐列確認、退回或補件。至少一列確認後，才會做法源檢索與策略分析。"
+		hint: "對照表已產出。請逐列確認，或確認無阻擋列。有阻擋提示的列不能一鍵帶過。"
 	};
 	if (review.advised === 0) return {
 		id: "legal",

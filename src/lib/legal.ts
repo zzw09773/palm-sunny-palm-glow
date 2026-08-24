@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { asString, extractJson, grokJson } from "./grok";
+import { assertCanRunLegal } from "./gate";
 import {
   assessCoverage,
   insufficientAdvice,
@@ -7,7 +8,7 @@ import {
   retrieveScored,
   type RetrievalHit,
 } from "./knowledge";
-import type { CoverageLevel, IssueStrength, RowAdvice } from "./types";
+import type { AlertItem, CoverageLevel, IssueStrength, RowAdvice } from "./types";
 
 type LegalInput = {
   rows: Array<{
@@ -18,7 +19,10 @@ type LegalInput = {
     claim: string;
     gaps: string[];
     confirmed: boolean;
+    actor: string;
+    at: number;
   }>;
+  alerts: AlertItem[];
 };
 
 const STRENGTHS: IssueStrength[] = ["strong", "medium", "weak", "unclear"];
@@ -30,6 +34,19 @@ function queryOf(r: LegalInput["rows"][number]) {
 export const analyzeLegal = createServerFn({ method: "POST" })
   .validator((input: LegalInput) => input)
   .handler(async ({ data }) => {
+    const gateErr = assertCanRunLegal(
+      data.rows.map((r) => ({
+        id: r.id,
+        human: {
+          status: r.confirmed ? "confirmed" : "unreviewed",
+          actor: r.actor,
+          at: r.at,
+        },
+      })),
+      data.alerts,
+    );
+    if (gateErr) return { ok: false as const, error: gateErr };
+
     const adviceById: Record<string, RowAdvice> = {};
     const hitsById: Record<string, RetrievalHit[]> = {};
     const confirmed = data.rows.filter((r) => r.confirmed);
@@ -101,7 +118,6 @@ ${JSON.stringify(needModel, null, 2)}`,
         const o = (item ?? {}) as Record<string, unknown>;
         const id = asString(o.id);
         if (!id || adviceById[id]) continue;
-        const rowTitle = needModel.find((r) => r.id === id)?.title ?? id;
         const strengthRaw = asString(o.strength, "unclear") as IssueStrength;
         const strength = STRENGTHS.includes(strengthRaw) ? strengthRaw : "unclear";
         const ids = Array.isArray(o.sourceIds)
@@ -117,7 +133,8 @@ ${JSON.stringify(needModel, null, 2)}`,
         const live = sources.filter((s) => s.citeClass === "binding" || s.citeClass === "internal");
         if (live.length === 0) coverage = sources.length ? "thin" : "insufficient";
         if (coverage === "insufficient") {
-          adviceById[id] = insufficientAdvice(rowTitle);
+          const title = needModel.find((r) => r.id === id)?.title ?? id;
+          adviceById[id] = insufficientAdvice(title);
           continue;
         }
         adviceById[id] = {
